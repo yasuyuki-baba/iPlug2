@@ -11,6 +11,7 @@
 #pragma once
 
 #include <CoreGraphics/CoreGraphics.h>
+#include <memory>
 
 #include "IGraphics_select.h"
 #include "IGraphicsCoreText.h"
@@ -94,6 +95,7 @@ private:
   void RepositionCursor(CGPoint point);
   void StoreCursorPosition();
   
+  std::shared_ptr<int> mPopupRequest;
   void* mView = nullptr;
   CGPoint mCursorLockPosition;
   WDL_String mBundleID, mAppGroupID;

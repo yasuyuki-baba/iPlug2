@@ -132,6 +132,7 @@ void IGraphicsMac::HidePlatformView(void* pView, bool hide)
 
 void IGraphicsMac::CloseWindow()
 {
+  mPopupRequest.reset();
   if (mView)
   {    
     IGRAPHICS_VIEW* pView = (IGRAPHICS_VIEW*) mView;
@@ -598,20 +599,31 @@ bool IGraphicsMac::PromptForColor(IColor& color, const char* str, IColorPickerHa
 IPopupMenu* IGraphicsMac::CreatePlatformPopupMenu(IPopupMenu& menu, const IRECT bounds, bool& isAsync)
 {
   isAsync = true;
-  
-  dispatch_async(dispatch_get_main_queue(), ^{
-    IPopupMenu* pReturnMenu = nullptr;
+  mPopupRequest = std::make_shared<int>(0);
+  const std::weak_ptr<int> request = mPopupRequest;
+  const auto lifetime = menu.GetMenuLifetime();
 
-    if (mView)
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (request.expired())
+      return;
+
+    IPopupMenu* selected = nullptr;
+    if (mView && !lifetime.expired())
     {
       NSRect areaRect = ToNSRect(this, bounds);
-      pReturnMenu = [(IGRAPHICS_VIEW*) mView createPopupMenu: menu: areaRect];
+      selected = [(IGRAPHICS_VIEW*) mView createPopupMenu: menu: areaRect];
     }
 
-    if (pReturnMenu && pReturnMenu->GetFunction())
-      pReturnMenu->ExecFunction();
-    
-    this->SetControlValueAfterPopupMenu(pReturnMenu);
+    // Both menu tracking and the user callback can close the view or open another menu.
+    if (request.expired())
+      return;
+    if (selected && !lifetime.expired())
+    {
+      if (auto callback = selected->GetFunction())
+        callback(selected);
+    }
+    if (!request.expired())
+      this->SetControlValueAfterPopupMenu(lifetime.expired() ? nullptr : selected);
   });
 
   return nullptr;

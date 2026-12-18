@@ -284,8 +284,17 @@ public:
   
   void SetMultiCheck(bool multicheck) { mCanMultiCheck = multicheck; }
 
+  // A platform menu may outlive its model while Cocoa runs a nested event loop.
+  std::weak_ptr<int> GetMenuLifetime()
+  {
+    if (!mMenuLifetime)
+      mMenuLifetime = std::make_shared<int>(0);
+    return mMenuLifetime;
+  }
+
   void Clear(bool resetEverything = true)
   {
+    mMenuLifetime.reset();
     if (resetEverything)
     {
       SetChosenItemIdx(-1);
@@ -389,6 +398,7 @@ private:
   int mPrefix; // 0 = no prefix, 1 = numbers no leading zeros, 2 = 1 lz, 3 = 2lz
   int mChosenItemIdx = -1;
   bool mCanMultiCheck; // multicheck = 0 doesn't actually prohibit multichecking, you should do that in your code, by calling CheckItemAlone instead of CheckItem
+  std::shared_ptr<int> mMenuLifetime;
   WDL_PtrList<Item> mMenuItems;
   IPopupFunction mPopupFunc = nullptr;
   WDL_String mRootTitle;

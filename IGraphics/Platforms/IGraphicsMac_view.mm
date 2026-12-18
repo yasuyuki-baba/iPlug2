@@ -1252,7 +1252,10 @@ static void MakeCursorFromName(NSCursor*& cursor, const char *name)
     wp = {bounds.origin.x, bounds.origin.y};
   }
   
+  const auto lifetime = menu.GetMenuLifetime();
   [pNSMenu popUpMenuPositioningItem:pSelectedItem atLocation:wp inView:self];
+  if (lifetime.expired())
+    return nullptr;
   
   NSMenuItem* pChosenItem = [pDummyView menuItem];
   NSMenu* pChosenMenu = [pChosenItem menu];
