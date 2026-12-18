@@ -1538,7 +1538,7 @@ OSStatus IPlugAU::SetState(CFPropertyListRef pPropList)
   //  int pos;
   //  IByteChunk::GetIPlugVerFromChunk(chunk, pos)
   
-  if (!UnserializeState(chunk, 0))
+  if (UnserializeState(chunk, 0) <= 0)
   {
     return kAudioUnitErr_InvalidPropertyValue;
   }
